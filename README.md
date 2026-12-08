@@ -5,6 +5,7 @@ Aplicação web para consultar dados públicos de empresas por CNPJ, buscar por 
 ## Funcionalidades
 
 - **Consulta por CNPJ** com fallback automático entre três fontes gratuitas: [CNPJ.ws](https://cnpj.ws), [Minha Receita](https://minhareceita.org) e [BrasilAPI](https://brasilapi.com.br).
+- **CNPJ alfanumérico** (formato emitido desde julho de 2026) aceito, além do numérico.
 - **Busca em lote** de vários CNPJs de uma vez.
 - **Busca por sócio**: nome (no histórico local) ou CPF/CNPJ (via Minha Receita, com filtro de UF).
 - **Histórico local**: empresas consultadas ficam salvas no navegador (`localStorage`), com detecção de entradas antigas/expiradas.

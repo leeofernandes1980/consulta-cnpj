@@ -1,4 +1,4 @@
-import { onlyDigits } from "./cnpj";
+import { cleanCnpj, onlyDigits } from "./cnpj";
 
 function getFirstValue(...values) {
   return values.find(
@@ -89,7 +89,7 @@ export function normalizeMinhaReceitaToCnpjWsFormat(data) {
     return data;
   }
 
-  const cnpj = onlyDigits(data.cnpj);
+  const cnpj = cleanCnpj(data.cnpj);
   const phone1 = normalizePhone(data.ddd_telefone_1);
   const phone2 = normalizePhone(data.ddd_telefone_2);
 
@@ -216,7 +216,7 @@ export function normalizeCnpjWs(data) {
 }
 
 export function getCompanyCnpj(company) {
-  return onlyDigits(
+  return cleanCnpj(
     company?.cnpj ||
       company?.estabelecimento?.cnpj ||
       company?.raw?.cnpj ||

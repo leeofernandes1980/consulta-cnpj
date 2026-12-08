@@ -1,4 +1,4 @@
-import { isValidCnpj, onlyDigits, unmaskCnpj } from "../utils/cnpj";
+import { cleanCnpj as cleanDoc, isCnpjFormat, isValidCnpj, unmaskCnpj } from "../utils/cnpj";
 import {
   normalizeCnpjWs,
   normalizeMinhaReceitaToCnpjWsFormat,
@@ -20,7 +20,7 @@ export async function consultarCnpj(cnpj) {
   const cleanCnpj = unmaskCnpj(cnpj);
 
   if (!isValidCnpj(cleanCnpj)) {
-    throw new ConsultaError("Informe um CNPJ valido com 14 digitos.");
+    throw new ConsultaError("Informe um CNPJ valido com 14 caracteres.");
   }
 
   const errors = [];
@@ -65,9 +65,9 @@ export async function consultarCnpj(cnpj) {
 }
 
 export async function buscarEmpresasPorDocumentoSocio(documento, uf) {
-  const cleanDocument = onlyDigits(documento);
+  const cleanDocument = cleanDoc(documento);
 
-  if (![6, 11, 14].includes(cleanDocument.length)) {
+  if (!/^(\d{6}|\d{11})$/.test(cleanDocument) && !isCnpjFormat(cleanDocument)) {
     throw new ConsultaError(
       "Informe CPF completo, CNPJ completo ou os 6 digitos centrais do CPF do socio."
     );

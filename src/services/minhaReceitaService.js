@@ -1,4 +1,4 @@
-import { onlyDigits, unmaskCnpj } from "../utils/cnpj";
+import { cleanCnpj as cleanDoc, isCnpjFormat, unmaskCnpj } from "../utils/cnpj";
 
 const MINHA_RECEITA_BASE_URL = "https://minhareceita.org";
 
@@ -54,9 +54,9 @@ function maskSocioCpf(cleanDocument) {
 }
 
 export async function fetchMinhaReceitaBySocioDocument(documento, uf) {
-  const cleanDocument = onlyDigits(documento);
+  const cleanDocument = cleanDoc(documento);
 
-  if (![6, 11, 14].includes(cleanDocument.length)) {
+  if (!/^(\d{6}|\d{11})$/.test(cleanDocument) && !isCnpjFormat(cleanDocument)) {
     throw new MinhaReceitaError(
       "Informe CPF completo, CNPJ completo ou os 6 dígitos centrais do CPF do sócio."
     );

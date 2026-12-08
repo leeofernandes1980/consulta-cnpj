@@ -1,7 +1,7 @@
-import { onlyDigits, maskCnpj } from "./cnpj";
+import { cleanCnpj, maskCnpj } from "./cnpj";
 
 export function getCompanyCnpj(company) {
-  return onlyDigits(
+  return cleanCnpj(
     company?.estabelecimento?.cnpj || company?.cnpj || company?.cnpj_raiz || ""
   );
 }

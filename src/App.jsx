@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { consultarCnpj as consultarCnpjApi, buscarEmpresasPorDocumentoSocio } from "./services/consultaService";
 import { readHistory, writeHistory, upsertCompany } from "./utils/localStorage";
 import { getCompanyCnpj, getCompanyName, getTradeName, getAddress, getPhone } from "./utils/company";
-import { maskCnpj, onlyDigits, isValidCnpj } from "./utils/cnpj";
+import { maskCnpj, onlyDigits, cleanCnpj, isValidCnpj } from "./utils/cnpj";
 import { normalizeText, formatDate, formatMoney, formatCep, countFilledFields } from "./utils/formatters";
 import { KNOWN_COMPANIES } from "./data/knownCompanies";
 import SituacaoBadge from "./components/SituacaoBadge";
@@ -60,8 +60,8 @@ const UFS = [
 
 function findMatches(companies, mode, query) {
   const textQ = normalizeText(query);
-  const digitQ = onlyDigits(query);
-  if (!textQ && !digitQ) return [];
+  const docQ = cleanCnpj(query);
+  if (!textQ && !docQ) return [];
 
   return companies.map((company) => {
     const socios = Array.isArray(company?.socios) ? company.socios : [];
@@ -71,7 +71,7 @@ function findMatches(companies, mode, query) {
     const partnerMatches = socios.filter((s) => normalizeText(s?.nome).includes(textQ));
     const documentMatches = socios.filter((s) => {
       const doc = String(s?.cpf_cnpj_socio ?? "");
-      return (digitQ && onlyDigits(doc).includes(digitQ)) || (textQ && normalizeText(doc).includes(textQ));
+      return (docQ && cleanCnpj(doc).includes(docQ)) || (textQ && normalizeText(doc).includes(textQ));
     });
 
     let matched = false;
@@ -79,7 +79,7 @@ function findMatches(companies, mode, query) {
     if (mode === "company") { matched = haystack.includes(textQ); reason = "Empresa"; }
     if (mode === "partner") { matched = partnerMatches.length > 0; reason = `${partnerMatches.length} socio(s)`; }
     if (mode === "document") { matched = documentMatches.length > 0; reason = `${documentMatches.length} doc(s)`; }
-    if (mode === "cnpj") { matched = Boolean(digitQ && getCompanyCnpj(company).includes(digitQ)); reason = "CNPJ salvo"; }
+    if (mode === "cnpj") { matched = Boolean(docQ && getCompanyCnpj(company).includes(docQ)); reason = "CNPJ salvo"; }
 
     return { company, reason, partnerMatches, documentMatches, matched };
   }).filter((r) => r.matched);
@@ -116,7 +116,7 @@ export default function App() {
   useEffect(() => { writeHistory(savedCompanies); }, [savedCompanies]);
 
   const activeMode = SEARCH_MODES.find((m) => m.id === mode) || SEARCH_MODES[0];
-  const rawCnpj = onlyDigits(input);
+  const rawCnpj = cleanCnpj(input);
   const localMatches = useMemo(() => findMatches(savedCompanies, mode, input), [savedCompanies, mode, input]);
   const knownMatches = useMemo(() => mode === "company" ? findKnownCompanies(input) : [], [input, mode]);
   const availableCompanyMatches = useMemo(() => {
@@ -146,7 +146,7 @@ export default function App() {
     if (data) setData(null);
     setIsDemo(false);
     if (mode === "cnpj") { setInput(maskCnpj(v)); return; }
-    if (mode === "document") { setInput(v.replace(/[^\d*./-]/g, "").slice(0, 18)); return; }
+    if (mode === "document") { setInput(v.toUpperCase().replace(/[^0-9A-Z*./-]/g, "").slice(0, 18)); return; }
     setInput(v);
   };
 
@@ -172,11 +172,11 @@ export default function App() {
   };
 
   const consultCnpj = useCallback(async (cnpj) => {
-    const clean = onlyDigits(cnpj);
+    const clean = cleanCnpj(cnpj);
     setError(null); setData(null); setIsDemo(false); setShowRaw(false);
     setMode("cnpj"); setInput(maskCnpj(clean));
     if (clean.length !== 14) {
-      setError({ type: "invalid", msg: "CNPJ invalido. Digite os 14 digitos." }); return;
+      setError({ type: "invalid", msg: "CNPJ invalido. Digite os 14 caracteres." }); return;
     }
     if (!isValidCnpj(clean)) {
       setError({ type: "invalid", msg: `CNPJ ${maskCnpj(clean)} invalido: digitos verificadores nao conferem.` }); return;
@@ -206,7 +206,7 @@ export default function App() {
   const searchPartnerDocument = useCallback(async () => {
     setLoading(true); setRemoteMatches([]);
     try {
-      const companies = await buscarEmpresasPorDocumentoSocio(onlyDigits(input), socioUf);
+      const companies = await buscarEmpresasPorDocumentoSocio(input, socioUf);
       const results = companies.map((c) => ({
         company: c, reason: "Minha Receita", partnerMatches: c.socios || [], documentMatches: c.socios || [], matched: true,
       }));
@@ -291,7 +291,7 @@ export default function App() {
               onChange={handleInput}
               onKeyDown={(e) => e.key === "Enter" && consultar()}
               placeholder={activeMode.placeholder}
-              inputMode={mode === "company" || mode === "partner" ? "text" : "numeric"}
+              autoCapitalize={mode === "cnpj" || mode === "document" ? "characters" : undefined}
               aria-label={activeMode.label}
             />
             {mode === "document" && (
@@ -340,7 +340,7 @@ export default function App() {
                   value={quickCnpj}
                   onChange={(e) => setQuickCnpj(maskCnpj(e.target.value))}
                   onKeyDown={(e) => e.key === "Enter" && quickCnpj && consultCnpj(quickCnpj)}
-                  inputMode="numeric"
+                  autoCapitalize="characters"
                 />
                 {quickCnpj && (
                   <button className="btn-primary" style={{ minHeight: 34, padding: "0 14px", fontSize: "0.82rem" }} onClick={() => consultCnpj(quickCnpj)} type="button">

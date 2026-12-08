@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { onlyDigits, isValidCnpj, maskCnpj } from "../utils/cnpj";
+import { cleanCnpj, isValidCnpj, maskCnpj } from "../utils/cnpj";
 import { consultarCnpj } from "../services/consultaService";
 
 export default function BatchSearch({ onResult }) {
@@ -10,7 +10,7 @@ export default function BatchSearch({ onResult }) {
 
   function parseCnpjs(text) {
     return [...new Set(
-      text.split(/[\n,;]+/).map((t) => onlyDigits(t.trim())).filter((d) => d.length > 0)
+      text.split(/[\n,;]+/).map((t) => cleanCnpj(t)).filter((d) => d.length > 0)
     )];
   }
 
