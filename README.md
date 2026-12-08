@@ -26,6 +26,7 @@ Outros comandos:
 npm run build    # build de producao
 npm run preview  # preview do build
 npm run lint      # eslint
+npm test          # testes (middleware, mascara de CPF, exportacao)
 ```
 
 ## Deploy
@@ -39,10 +40,20 @@ O acesso é protegido por autenticação HTTP Basic via Edge Middleware ([middle
 | `BASIC_AUTH_USER` | usuário para acessar a aplicação |
 | `BASIC_AUTH_PASSWORD` | senha para acessar a aplicação |
 
+Sem as duas variáveis preenchidas, o site bloqueia todo acesso (503).
+
+## Verificação de segredos
+
+Com o [gitleaks](https://github.com/gitleaks/gitleaks) instalado, ative o hook de pre-commit uma vez por clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Stack
 
 React + Vite, Tailwind CSS. Sem backend próprio — todas as consultas são feitas direto do navegador para APIs públicas gratuitas, sem chaves de API.
 
 ## Privacidade
 
-O CPF de sócios pessoa física é exibido parcialmente mascarado (`***XXXXXX**`), conforme publicado pela Receita Federal. O histórico de consultas fica salvo apenas no navegador de cada usuário, não é compartilhado.
+Qualquer CPF presente nos dados (inclusive dentro da razão social ou do nome fantasia) é mascarado no formato `***XXXXXX**` antes de ser exibido, salvo no histórico ou exportado. O histórico de consultas fica salvo apenas no navegador de cada usuário, não é compartilhado.

@@ -4,6 +4,7 @@ import {
   normalizeMinhaReceitaToCnpjWsFormat,
   normalizeBrasilApiToCnpjWsFormat,
 } from "../utils/normalizers";
+import { maskCpfDeep } from "../utils/cpf";
 import { fetchCnpjWs } from "./cnpjWsService";
 import { fetchMinhaReceitaByCnpj, fetchMinhaReceitaBySocioDocument } from "./minhaReceitaService";
 import { fetchBrasilApi } from "./brasilApiService";
@@ -27,21 +28,21 @@ export async function consultarCnpj(cnpj) {
 
   try {
     const data = await fetchCnpjWs(cleanCnpj);
-    return normalizeCnpjWs(data);
+    return maskCpfDeep(normalizeCnpjWs(data));
   } catch (e) {
     errors.push({ source: "cnpj_ws", message: e.message, status: e.status || null });
   }
 
   try {
     const data = await fetchMinhaReceitaByCnpj(cleanCnpj);
-    return normalizeMinhaReceitaToCnpjWsFormat(data);
+    return maskCpfDeep(normalizeMinhaReceitaToCnpjWsFormat(data));
   } catch (e) {
     errors.push({ source: "minha_receita", message: e.message, status: e.status || null });
   }
 
   try {
     const data = await fetchBrasilApi(cleanCnpj);
-    return normalizeBrasilApiToCnpjWsFormat(data);
+    return maskCpfDeep(normalizeBrasilApiToCnpjWsFormat(data));
   } catch (e) {
     errors.push({ source: "brasil_api", message: e.message, status: e.status || null });
   }
@@ -76,7 +77,7 @@ export async function buscarEmpresasPorDocumentoSocio(documento, uf) {
   try {
     const payload = await fetchMinhaReceitaBySocioDocument(cleanDocument, uf);
     const companies = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
-    return companies.map(normalizeMinhaReceitaToCnpjWsFormat);
+    return maskCpfDeep(companies.map(normalizeMinhaReceitaToCnpjWsFormat));
   } catch (error) {
     throw new ConsultaError(error.message, {
       source: "minha_receita",
