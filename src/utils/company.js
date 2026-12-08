@@ -1,4 +1,4 @@
-import { cleanCnpj, maskCnpj } from "./cnpj";
+import { cleanCnpj, maskCnpj } from "./cnpj.js";
 
 export function getCompanyCnpj(company) {
   return cleanCnpj(

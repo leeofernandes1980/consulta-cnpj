@@ -1,4 +1,5 @@
-import { flattenForCsv, getCompanyCnpj } from "./company";
+import { flattenForCsv, getCompanyCnpj } from "./company.js";
+import { maskCpfDeep } from "./cpf.js";
 
 export const STORAGE_KEY = "consulta-cnpj:empresas";
 const STALE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -21,7 +22,7 @@ export function isExpiredEntry(entry) {
 export function readHistory() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(raw) ? raw.filter((e) => !isExpiredEntry(e)) : [];
+    return Array.isArray(raw) ? maskCpfDeep(raw.filter((e) => !isExpiredEntry(e))) : [];
   } catch {
     return [];
   }
@@ -43,7 +44,7 @@ export function upsertCompany(list, company) {
 }
 
 export function exportJson(companies) {
-  const blob = new Blob([JSON.stringify(companies, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(maskCpfDeep(companies), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -55,7 +56,7 @@ export function exportJson(companies) {
 export function exportCsv(companies) {
   const headers = ["CNPJ", "Razao Social", "Nome Fantasia", "Situacao", "Cidade", "UF", "CNAE", "Telefone", "Email", "Consultado Em"];
   const rows = companies.map((c) => {
-    const f = flattenForCsv(c);
+    const f = maskCpfDeep(flattenForCsv(c));
     return [f.cnpj, f.razao_social, f.nome_fantasia, f.situacao, f.cidade, f.uf, f.cnae, f.telefone, f.email, f.consultedAt]
       .map((v) => `"${String(v).replace(/"/g, '""')}"`)
       .join(",");

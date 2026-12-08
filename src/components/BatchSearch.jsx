@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { cleanCnpj, isValidCnpj, maskCnpj } from "../utils/cnpj";
 import { consultarCnpj } from "../services/consultaService";
+import { maskCpfText } from "../utils/cpf";
 
 export default function BatchSearch({ onResult }) {
   const [input, setInput] = useState("");
@@ -83,7 +84,7 @@ export default function BatchSearch({ onResult }) {
         <div className="batch-results">
           {results.map((r) => (
             <div key={r.cnpj} className={`batch-row ${r.status}`}>
-              <span className="batch-cnpj">{maskCnpj(r.cnpj)}</span>
+              <span className="batch-cnpj">{/^\d{11}$/.test(r.cnpj) ? maskCpfText(r.cnpj) : maskCnpj(r.cnpj)}</span>
               {r.status === "loading" && <span className="batch-spinner" />}
               {r.status === "ok" && <span className="batch-name">{r.name}</span>}
               {(r.status === "error" || r.status === "invalid") && (

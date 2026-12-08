@@ -6,45 +6,13 @@ import { getCompanyCnpj, getCompanyName, getTradeName, getAddress, getPhone } fr
 import { maskCnpj, onlyDigits, cleanCnpj, isValidCnpj } from "./utils/cnpj";
 import { normalizeText, formatDate, formatMoney, formatCep, countFilledFields } from "./utils/formatters";
 import { KNOWN_COMPANIES } from "./data/knownCompanies";
+import { DEMO_COMPANY } from "./data/demoCompany";
+import { maskCpfText } from "./utils/cpf";
 import SituacaoBadge from "./components/SituacaoBadge";
 import ObjectDisplay from "./components/ObjectDisplay";
 import { SummaryRow, CompanyResult, KnownCompanyResult } from "./components/CompanyResult";
 import BatchSearch from "./components/BatchSearch";
 import HistorySidebar from "./components/HistorySidebar";
-
-const MOCK_DATA = {
-  cnpj: "00000000000191",
-  razao_social: "BANCO DO BRASIL SA",
-  nome_fantasia: "BANCO DO BRASIL",
-  capital_social: "120000000000.00",
-  porte: { id: "05", descricao: "DEMAIS" },
-  natureza_juridica: { id: "2038", descricao: "Sociedade Anonima Aberta" },
-  qualificacao_do_responsavel: { id: 10, descricao: "Diretor" },
-  socios: [
-    { cpf_cnpj_socio: "***806118**", nome: "LUIZ HENRIQUE DE FREITAS", tipo: "Pessoa Fisica", data_entrada: "2023-01-10", faixa_etaria: "51 a 60 anos", qualificacao_socio: { id: 10, descricao: "Diretor" } },
-    { cpf_cnpj_socio: "00.000.000/0001-91", nome: "BB ADMINISTRADORA DE CARTOES LTDA", tipo: "Pessoa Juridica", data_entrada: "2021-06-17", qualificacao_socio: { id: 22, descricao: "Socio" } },
-  ],
-  estabelecimento: {
-    cnpj: "00000000000191",
-    atividade_principal: { subclasse: "6422100", descricao: "Bancos multiplos, com carteira comercial" },
-    data_inicio_atividade: "1966-08-01",
-    nome_fantasia: "BANCO DO BRASIL",
-    situacao_cadastral: { id: 2, descricao: "Ativa" },
-    cidade: { id: 9701, nome: "BRASILIA", ibge_id: 5300108 },
-    estado: { id: 53, sigla: "DF", nome: "Distrito Federal" },
-    tipo_logradouro: "SAUN",
-    logradouro: "QUADRA 5 LOTE B TORRE I",
-    numero: "SN",
-    complemento: "ANDAR 1 A 16",
-    bairro: "ASA NORTE",
-    cep: "70040912",
-    ddd1: "61",
-    telefone1: "34939002",
-    email: "rfc@bb.com.br",
-    inscricoes_estaduais: [{ inscricao_estadual: "0731702000197", ativo: true, estado: { id: 53, sigla: "DF", nome: "Distrito Federal" } }],
-  },
-  simples: { simples: false, mei: false },
-};
 
 const SEARCH_MODES = [
   { id: "cnpj", label: "CNPJ", placeholder: "00.000.000/0000-00" },
@@ -160,9 +128,9 @@ export default function App() {
   };
 
   const loadDemo = () => {
-    setError(null); setData(MOCK_DATA); setIsDemo(true); setShowRaw(false);
-    setInput(maskCnpj(MOCK_DATA.cnpj)); setMode("cnpj");
-    saveCompany(MOCK_DATA);
+    setError(null); setData(DEMO_COMPANY); setIsDemo(true); setShowRaw(false);
+    setInput(maskCnpj(DEMO_COMPANY.cnpj)); setMode("cnpj");
+    saveCompany(DEMO_COMPANY);
   };
 
   const openSavedCompany = (company) => {
@@ -229,12 +197,13 @@ export default function App() {
       if (mode === "document") { await searchPartnerDocument(); return; }
       if (mode === "company" && resultCount > 0) return;
       if (mode === "company") {
-        const term = encodeURIComponent(input.trim() + " CNPJ");
-        setError({ type: "notfound", msg: `"${input.trim()}" nao encontrada no historico nem nas sugestoes. Pesquise o CNPJ na web e cole abaixo.`, webSearch: `https://www.google.com/search?q=${term}` });
+        const typed = maskCpfText(input.trim());
+        const term = encodeURIComponent(typed + " CNPJ");
+        setError({ type: "notfound", msg: `"${typed}" nao encontrada no historico nem nas sugestoes. Pesquise o CNPJ na web e cole abaixo.`, webSearch: `https://www.google.com/search?q=${term}` });
       } else if (mode === "partner") {
         setError({ type: "notfound", msg: savedCompanies.length === 0
           ? "Historico vazio. Consulte CNPJs na aba CNPJ primeiro."
-          : `Socio "${input.trim()}" nao encontrado nas ${savedCompanies.length} empresa(s) do historico.` });
+          : `Socio "${maskCpfText(input.trim())}" nao encontrado nas ${savedCompanies.length} empresa(s) do historico.` });
       }
       return;
     }
@@ -355,7 +324,7 @@ export default function App() {
         {loading && (
           <div className="panel loading">
             <div className="spinner" />
-            <span>Consultando {maskCnpj(rawCnpj)}...</span>
+            <span>Consultando {mode === "cnpj" ? maskCnpj(rawCnpj) : maskCpfText(input)}...</span>
           </div>
         )}
 
@@ -380,7 +349,7 @@ export default function App() {
 
             {data && !loading && (
               <section className="panel card">
-                {isDemo && <div className="err-box err-network">Modo demo carregado e salvo no historico local.</div>}
+                {isDemo && <div className="err-box err-network">Exemplo com dados ficticios (nenhuma empresa ou pessoa real).</div>}
                 <div className="res-header">
                   <div>
                     <h2 className="company-title">{getCompanyName(data)}</h2>
