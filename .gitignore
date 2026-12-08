@@ -23,3 +23,18 @@ vite.config.*.timestamp-*
 *.njsproj
 *.sln
 *.sw?
+
+# Segredos e configuracao local
+.env
+.env.*
+*.env
+.vercel/
+*.pem
+*.key
+credentials.json
+credentials*.json
+.claude/settings.local.json
+
+# Arquivos exportados pelo app (podem conter dados pessoais)
+cnpjs-????-??-??*.csv
+cnpjs-????-??-??*.json
